@@ -1,6 +1,7 @@
 #!/bin/bash
-cd /home/firebot/git/FroggoCord
-firebase deploy --only hosting
+git sync
+cd /home/firebot/git/xkcf
+firebase deploy --only hosting:xkcf-1f89a
 
 cd /home/firebot/git/random_bs
 firebase deploy --only hosting

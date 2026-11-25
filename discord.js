@@ -12,7 +12,7 @@ const chatbox=document.getElementById("chatbox");
 const input=document.getElementById("input");
 const channelSelect=document.getElementById("channel-select");
 const channelIdInput=document.getElementById("channel-id");
-const ENCRYPTED_BOT_TOKENS={0:`{"salt": "+BXkSMsQUusQ42WS6U/PnQ==", "iv": "BcqWv6Gj3S9j1TZK", "ciphertext": "5aTYwK/LqdGa8IS2/pl/JzNUQx5oEHO2LMogzgKVI2mglxcrXtWCPbx30SnmTwlP/DzlUgw+0wvCztaj6lALOTq0nHKtMeNLZhIP5H8hfDR19iKfa/NTAw=="}`,1:`{"salt": "gwhfkLM7/8qAkMryW5AfKA==", "iv": "Q08HkdKaFJqeNr9j", "ciphertext": "/h9c/0R+ZYVRojUlUNgki/WQWQqO38rOySIdCbZGCiVPa2ucFsT7uWLPr0Q6Ex19pVHPFskK1VppHORrqnJfoPVp1/c3WWOjWZShRngU6ZFAQYqADIwXOw=="}`};
+const ENCRYPTED_BOT_TOKENS={0:`{"salt": "ovEKPisE9DSimRKITQhXWQ==", "iv": "ubEl++7/pvSy1YvE", "ciphertext": "XJJBsJLDhqlbB1cTOuNFc/b6i6s0ybfOnhQxGeN02D37X33UbYHMuTWG8pk4HsUW0AN6Id4coN6dK3oPbwCu8gW0q/+LyMK4MhGVWoTj5wrUFbGzkJaLVg=="}`,1:`{"salt": "PeODxyAAgO85EFvURUk1sw==", "iv": "aiaNJjr+CiMV3oEl", "ciphertext": "GtqDD7FklH9Cttnb5avMxfHrM7tftHAHOON0HdWoXx6qJolhDv91VWGBd0J8nYNjNyhQakb4jUVggDLCe57yVZmwaWW6VLN2+U8IOO0+3c9TM2vaLWzvCg=="}`};
 const USERNAMES=["Emberbot137","dragondog558"];
 let BOT_TOKEN="";
 let uid=0

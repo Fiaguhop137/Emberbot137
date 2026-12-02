@@ -1,6 +1,11 @@
-*{
-    font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;
+:root{
+    --light: #fedcba;
+    --lightish: #ffaa55;
+    --dark: #663300;
+    --darker: #332211;
+    --darkest: #000000;
 }
+*{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
 #chatbox{
     width:100%;
     height:calc(100vh - 66px);
@@ -35,7 +40,7 @@
     box-sizing:border-box;
     overflow-y:auto;
 }
-#channel-select{
+#channel-selector{
     width:180px;
     margin-top:10px;
     border:3px solid var(--dark);
@@ -48,7 +53,7 @@
 }
 @media(prefers-color-scheme:dark){
     body{
-        background-color:var(--black);
+        background-color:var(--darkest);
     }
     #chatbox{
         border:3px solid var(--dark);
@@ -65,9 +70,29 @@
         background-color:var(--darker);
         color:var(--light);
     }
-    #channel-select{
+    #channel-selector{
         border:3px solid var(--dark);
         background-color:var(--darker);
         color:var(--light);
     }
+}
+button{
+    margin-top:10px;
+    border:3px solid var(--dark);
+    border-radius:9px;
+    background-color:var(--light);
+    padding:9px;
+    color: var(--darker);
+    box-sizing:border-box;
+    overflow-y:auto;
+}
+button:hover{
+    background-color:var(--lightish);
+    border-color:var(--darker);
+    color: var(--darkest);
+}
+.author{
+    font-weight:bold;
+    margin-right:5px;
+    display: block;
 }

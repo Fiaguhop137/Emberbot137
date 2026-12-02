@@ -1,63 +1,6 @@
-const firebaseConfig={
-    apiKey:"AIzaSyCOYlcW-Y_vLHvRIgD8aKsu6vKIVUGkT20",
-    authDomain:"discord-fia.firebaseapp.com",
-    databaseURL:"https://discord-fia-default-rtdb.firebaseio.com",
-    projectId:"discord-fia",
-    storageBucket:"discord-fia.firebasestorage.app",
-    messagingSenderId:"169321143262",
-    appId:"1:169321143262:web:536821013cfaefe7ea9b4f",
-    measurementId:"G-YXNGJPDFMB"
-};
-const chatbox=document.getElementById("chatbox");
-const input=document.getElementById("input");
-const channelSelect=document.getElementById("channel-select");
-const channelIdInput=document.getElementById("channel-id");
-const ENCRYPTED_BOT_TOKENS={0:`{"salt": "ovEKPisE9DSimRKITQhXWQ==", "iv": "ubEl++7/pvSy1YvE", "ciphertext": "XJJBsJLDhqlbB1cTOuNFc/b6i6s0ybfOnhQxGeN02D37X33UbYHMuTWG8pk4HsUW0AN6Id4coN6dK3oPbwCu8gW0q/+LyMK4MhGVWoTj5wrUFbGzkJaLVg=="}`,1:`{"salt": "PeODxyAAgO85EFvURUk1sw==", "iv": "aiaNJjr+CiMV3oEl", "ciphertext": "GtqDD7FklH9Cttnb5avMxfHrM7tftHAHOON0HdWoXx6qJolhDv91VWGBd0J8nYNjNyhQakb4jUVggDLCe57yVZmwaWW6VLN2+U8IOO0+3c9TM2vaLWzvCg=="}`};
-const USERNAMES=["Emberbot137","dragondog558"];
-let BOT_TOKEN="";
-let uid=0
-let socket=null;
-let heartbeatTimer=null;
-let sequence=null;
-let firebaseMessages=null;
-let firebasePush=null;
-function log(message){
-    const line=document.createElement("div");
-    line.textContent=message;
-    chatbox.appendChild(line);
-    chatbox.scrollTop=chatbox.scrollHeight;
-    return line;
-}
-async function initializeFirebase(){
-    const firebase_status=log("Connecting to Firebase...");
-    const firebaseAppModule=await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js");
-    const firebaseDatabaseModule=await import("https://www.gstatic.com/firebasejs/12.19.0/firebase-database.js");
-    const app=firebaseAppModule.initializeApp(firebaseConfig);
-    const db=firebaseDatabaseModule.getDatabase(app);
-    firebaseMessages=firebaseDatabaseModule.ref(db,"messages");
-    firebasePush=firebaseDatabaseModule.push;
-    firebase_status.textContent="Connected to Firebase.";
-}
-async function sendFirebase(channelId,content){
-    try{
-        if(!firebaseMessages||!firebasePush){
-            log("Firebase is not initialized.");
-            return false;
-        }
-        await firebasePush(firebaseMessages,{type:"message",sender:USERNAMES[uid],channel_id:channelId,data:content,timestamp:Date.now()});
-        return true;
-    }catch(error){
-        log(`Firebase failed: ${error.message}`);
-        return false;
-    }
-}
-function sendGateway(op,data){
-    if(!socket||socket.readyState!==WebSocket.OPEN){
-        log("Gateway is not connected.");
-        return;
-    }
-    socket.send(JSON.stringify({op,d:data}));
-}
+const ENCRYPTED_BOT_TOKENS={0:`{"salt": "yEAxCPn6kYXOqEdAsZubWQ==", "iv": "jrJJawyLMndOnCd4", "ciphertext": "+3Vcob/hOKqcuRXoPGIaCz0/Zdosp2HGwfpD5iN+M90egzBY1V16I3JaqKvpGONKSYc3GANSFsgFCsLVZii04syoLjpXU1jA9Y+dQFQiuXcxfXyg4L8Cow=="}`};
+const PROXY="https://botcord-api.fiaguhop137.workers.dev";
+const chatBoxDiv=document.getElementById("chatbox");
 async function decrypt(encrypted,password){
     const data=JSON.parse(encrypted);
     const salt=Uint8Array.from(atob(data.salt),c=>c.charCodeAt(0));
@@ -66,90 +9,115 @@ async function decrypt(encrypted,password){
     const passwordBytes=new TextEncoder().encode(password);
     const passwordKey=await crypto.subtle.importKey("raw",passwordBytes,"PBKDF2",false,["deriveKey"]);
     const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},passwordKey,{name:"AES-GCM",length:256},false,["decrypt"]);
-    const plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
+    const plaintext = await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
     return new TextDecoder().decode(plaintext);
-}
-function connect(){
-    const discord_status=log("Connecting to Discord...");
-    socket=new WebSocket("wss://gateway.discord.gg/?v=10&encoding=json");
-    socket.addEventListener("open",()=>{discord_status.textContent="Connected to Discord."});
-    socket.addEventListener("message",event=>{
-        let packet;
-        try{packet=JSON.parse(event.data);}
-        catch(error){log("Received invalid Gateway JSON.");return;}
-        if(packet.s!==null){sequence=packet.s;}
-        switch(packet.op){
-            case 10:{
-                const interval=packet.d.heartbeat_interval;
-                clearInterval(heartbeatTimer);
-                heartbeatTimer=setInterval(()=>{sendGateway(1,sequence);},interval);
-                sendGateway(2,{token:BOT_TOKEN,intents:1|512|32768,properties:{os:"linux",browser:"emberbot137",device:"emberbot137"}});
-                break;
-            }
-            case 0:{
-                if(packet.t==="READY"){
-                    log(`Logged in as ${packet.d.user.username}`);
-                }
-                if(packet.t==="MESSAGE_CREATE"){log(`${packet.d.author.global_name}(${packet.d.author.username}) in ${packet.d.channel_id}: `+`${packet.d.content}`);}
-                break;
-            }
-            case 1:{sendGateway(1,sequence);break;}
-            case 7:{
-                log("Discord requested reconnect.");
-                clearInterval(heartbeatTimer);
-                heartbeatTimer=null;
-                socket.close();
-                break;
-            }
-            case 9:{
-                log("Discord rejected the Gateway session.");
-                clearInterval(heartbeatTimer);
-                heartbeatTimer=null;
-                break;
-            }
-            case 11:{break;}
-            default:{log("Unhandled Gateway opcode:",packet.op,packet);break;}
-        }
-    });
-    socket.addEventListener("close",event=>{
-        clearInterval(heartbeatTimer);
-        heartbeatTimer=null;
-        log(`Disconnected. Code: ${event.code}`);
-    });
-    socket.addEventListener("error",error=>{log("WebSocket error:"+error);});
-}
-input.addEventListener("keydown",async event=>{
-    if(event.key!=="Enter"){return;}
-    const message=input.value.trim();
-    if(!message){return;}
-    input.value="";
-    const channelId=channelIdInput.value.trim();
-    await sendFirebase(channelId,message);
-});
-channelSelect.addEventListener("change",()=>{
-    if(channelSelect.value){
-        channelIdInput.value=channelSelect.value;
-    }
-});
-async function main(){
-    const password=prompt("Password:");
-    const credential_status=log("Decrypting credentials...");
-    for(const [index,encrypted_token] of Object.entries(ENCRYPTED_BOT_TOKENS)){
+};
+let TOKEN;
+async function initialize(bot,password){
+    if(!(bot in ENCRYPTED_BOT_TOKENS)){throw new Error("Unknown bot ID");}
+    TOKEN=await decrypt(ENCRYPTED_BOT_TOKENS[bot],password);
+    return connect();
+};
+let lastAuthor=null;
+let lastMessageTime=null;
+function read(message){
+    const messageTime=new Date(message.timestamp);
+    const sameAuthor=lastAuthor===message.author.username;
+    const sameMinute=lastMessageTime&&lastMessageTime.getUTCFullYear()===messageTime.getUTCFullYear()&&lastMessageTime.getUTCMonth()===messageTime.getUTCMonth()&&lastMessageTime.getUTCDate()===messageTime.getUTCDate()&&lastMessageTime.getUTCHours()===messageTime.getUTCHours()&&lastMessageTime.getUTCMinutes()===messageTime.getUTCMinutes();
+    if(!sameAuthor||!sameMinute){
+        const authorSpan=document.createElement("span");
+        authorSpan.className="author";
+        authorSpan.textContent=message.author.username;
+        chatBoxDiv.appendChild(authorSpan);
+    };
+    const messageSpan=document.createElement("span");
+    messageSpan.className="message";
+    messageSpan.textContent=message.content;
+    chatBoxDiv.appendChild(messageSpan);
+    chatBoxDiv.appendChild(document.createElement("br"));
+    lastAuthor=message.author.username;
+    lastMessageTime=messageTime;
+};
+async function write(message,channel){
+    if(!TOKEN){
         try{
-            const decrypted_token=await decrypt(encrypted_token,password);
-            BOT_TOKEN=decrypted_token;
-            uid=Number(index);
-            await initializeFirebase();
-            break;
-        }catch(error){continue;}
-    }
-    if(!BOT_TOKEN){
-        log("Invalid password, Firebase initialization failed, or corrupted encrypted data. Reload the page and try again.");
-        return;
-    }else{
-        credential_status.textContent="Credentials decrypted.";
-    }
-    document.getElementById("stylesheet").href=USERNAMES[uid]+".css";
-    connect();
-}
-main();
+            const creds=JSON.parse(localStorage.getItem("bot-creds"));
+            await initialize(0,creds);
+            document.getElementById("init-button").style.display="none";
+            document.getElementById("init").textContent="Automatically Initialized.";
+        }catch(error){
+            throw new Error("Bot not initialized");
+        };
+    };
+    if(typeof message!=="string"||!message.length||message.length>2000){throw new Error("Invalid message content");};
+    channel=String(channel);
+    if(!/^\d+$/.test(channel)){throw new Error("Invalid channel ID");};
+    const response=await fetch(`${PROXY}/channels/${channel}/messages`,{method:"POST",headers:{"Authorization":`Bot ${TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify({content:message})});
+    if(!response.ok){throw new Error(`HTTP ${response.status}: ${await response.text()}`);};
+    return response.json();
+};
+async function connect(){
+    const ws=new WebSocket("wss://gateway.discord.gg/?v=10&encoding=json");
+    let heartbeat;
+    ws.onmessage=event=>{
+        const packet=JSON.parse(event.data);
+        if(packet.op===10){
+            console.log("Gateway HELLO received; identifying...");
+            heartbeat=setInterval(()=>{ws.send(JSON.stringify({ op:1,d:null}));},packet.d.heartbeat_interval);
+            ws.send(JSON.stringify({op:2,d:{token:TOKEN,intents:37377,properties: {os:"linux",browser:"botcord",device:"botcord"}}}));
+        };
+        if(packet.t==="MESSAGE_CREATE"){read(packet.d);};
+        if(packet.t==="READY"){console.log("Ready:",packet.d.user.username);};
+    };
+    ws.onclose=()=>clearInterval(heartbeat);
+    ws.onopen=()=>console.log("WebSocket connected");
+    ws.onerror=error=>console.error("Discord WebSocket error:",error);
+    return ws;
+};
+const initDiv=document.createElement("div");
+initDiv.id="init";
+chatBoxDiv.appendChild(initDiv);
+initDiv.innerHTML="<button id='init-button'>Initialize</button>";
+document.getElementById("init-button").onclick=async()=>{
+    initDiv.textContent="Initializing...";
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    try{
+        let creds;
+        if(localStorage.getItem("bot-creds")){creds=JSON.parse(localStorage.getItem("bot-creds"));}else{
+            creds=prompt("Please enter credentials");
+            localStorage.setItem("bot-creds",JSON.stringify(creds));
+        };
+        const init=await initialize(0,creds);
+        console.log(init);
+        initDiv.textContent=`Initialized.`;
+    }catch(error){
+        console.error(error);
+        initDiv.textContent=`Initialization failed: ${error.message}`;
+    };
+};
+const channelSelector=document.getElementById("channel-selector");
+const channelID=document.getElementById("channel-id");
+let channelId=channelID.value;
+channelSelector.onchange=()=>{
+    channelId=channelSelector.value;
+    channelID.value=channelId;
+};
+const messageInput=document.getElementById("input");
+let sending=false;
+messageInput.addEventListener("keydown",async event=>{
+    if(sending){return;};
+    sending=true;
+    if(event.key==="Enter"&&event.target===messageInput){
+        event.preventDefault();
+        const message=messageInput.value;
+        if(!message.length){return;};
+        try{
+            await write(message,channelId);
+            messageInput.value="";
+        }catch(error){
+            console.error(error);
+            alert(`Failed to send message: ${error.message}`);
+        };
+    };
+    sending=false;
+});

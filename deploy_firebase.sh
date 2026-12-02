@@ -7,4 +7,4 @@ cd /home/firebot/git/random_bs
 firebase deploy --only hosting
 
 cd /home/firebot/git/PoisonFrog
-firebase deploy --only firestore:rules
+firebase deploy --only hosting,firestore:rules

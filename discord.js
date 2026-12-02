@@ -1,4 +1,4 @@
-const ENCRYPTED_BOT_TOKENS={0:`{"salt": "yEAxCPn6kYXOqEdAsZubWQ==", "iv": "jrJJawyLMndOnCd4", "ciphertext": "+3Vcob/hOKqcuRXoPGIaCz0/Zdosp2HGwfpD5iN+M90egzBY1V16I3JaqKvpGONKSYc3GANSFsgFCsLVZii04syoLjpXU1jA9Y+dQFQiuXcxfXyg4L8Cow=="}`};
+const ENCRYPTED_BOT_TOKENS={0:`{"salt": "MgwUkCsxioJkMyetPA6jRQ==", "iv": "CqHVNltsT+roIRKX", "ciphertext": "ClHVeagYXP5bYHQ2jnTi11tQ3Yb2XogNxrJmdmJSS57wfetu0CjqKBzkoa2hz4s6mZJnmI8xiNQ1prWLd+PxWNCK+euRx2J9nSyJ2P4qlJi0l5+uzeIsdA=="}`};
 const PROXY="https://botcord-api.fiaguhop137.workers.dev";
 const chatBoxDiv=document.getElementById("chatbox");
 async function decrypt(encrypted,password){

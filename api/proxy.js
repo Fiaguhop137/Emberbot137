@@ -16,15 +16,24 @@ export default async function handler(req) {
   url.protocol = "https:";
   url.port = "";
 
-  const headers = new Headers(req.headers);
-  headers.set("Host", "discord.com");
-  headers.delete("Origin");
-  headers.delete("Referer");
+  // Build a clean header set instead of cloning req.headers
+  const headers = new Headers();
+  headers.set("User-Agent", "DiscordBot (https://vercel.app, 1.0.0)");
+
+  const auth = req.headers.get("Authorization");
+  if (auth) {
+    headers.set("Authorization", auth);
+  }
+
+  const contentType = req.headers.get("Content-Type");
+  if (contentType) {
+    headers.set("Content-Type", contentType);
+  }
 
   const discordRes = await fetch(url.toString(), {
     method: req.method,
     headers,
-    body: req.body,
+    body: req.method !== "GET" && req.method !== "HEAD" ? req.body : undefined,
     redirect: "manual",
   });
 

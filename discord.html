@@ -117,8 +117,8 @@
     <input type="text" id="channel-id" placeholder="Channel ID">
     <input type="text" id="input">
     <script>
-        const ENCRYPTED_BOT_TOKENS={0:`{"salt": "CIsP+9JnHx4ko/19tiUkjw==", "iv": "ofrxocXKn3MDcMFM", "ciphertext": "UCdpysilaAwuo+Y3m0WYRTxY3ViicyQsWgvEvQp/QX/fUdnY5mnJK3IXikl19edTbQOgmnaF+pWzzO0VNM4Tmulc3iNRAW/rXJp0bjaD87wa7Z+SVGPgyg=="}`};
-        const PROXY="https://emberbot137.vercel.app";
+        const ENCRYPTED_BOT_TOKENS={0:`{"salt": "RolbPvC5RMQvXYlMcuan1g==", "iv": "zEo0c2Wt6vdylAf1", "ciphertext": "krBuQMyO9wcrj33Sn/qKzkTKrcks/21z20ZBfhhMc9LqIphLTUaki0Txxvz/qpSpj4lXEkez+i0/yMxsXg+l1uobQWFuc+EQfFSXhuWG7+Uy5vwekGVxXg=="}`};
+        const FIREBASE_DATABASE_URL="https://discord-fia-default-rtdb.firebaseio.com";
         const chatBoxDiv=document.getElementById("chatbox");
         async function decrypt(encrypted,password){
             const data=JSON.parse(encrypted);
@@ -128,7 +128,7 @@
             const passwordBytes=new TextEncoder().encode(password);
             const passwordKey=await crypto.subtle.importKey("raw",passwordBytes,"PBKDF2",false,["deriveKey"]);
             const key=await crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},passwordKey,{name:"AES-GCM",length:256},false,["decrypt"]);
-            const plaintext = await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
+            const plaintext=await crypto.subtle.decrypt({name:"AES-GCM",iv},key,ciphertext);
             return new TextDecoder().decode(plaintext);
         };
         let TOKEN;
@@ -171,8 +171,8 @@
             if(typeof message!=="string"||!message.length||message.length>2000){throw new Error("Invalid message content");};
             channel=String(channel);
             if(!/^\d+$/.test(channel)){throw new Error("Invalid channel ID");};
-            const response=await fetch(`${PROXY}/api/v10/channels/${channel}/messages`,{method:"POST",headers:{"Authorization":`Bot ${TOKEN}`,"Content-Type":"application/json"},body:JSON.stringify({content:message})});
-            if(!response.ok){throw new Error(`HTTP ${response.status}: ${await response.text()}`);};
+            const response=await fetch(`${FIREBASE_DATABASE_URL}/discord/requests.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:message,channel_id:channel,created_at:new Date().toISOString()})});
+            if(!response.ok){throw new Error(`Firebase HTTP ${response.status}: ${await response.text()}`);};
             return response.json();
         };
         async function connect(){
@@ -224,21 +224,20 @@
         const messageInput=document.getElementById("input");
         let sending=false;
         messageInput.addEventListener("keydown",async event=>{
-            if(sending){return;};
+            if(sending||event.key!=="Enter"||event.target!==messageInput){return;};
             sending=true;
-            if(event.key==="Enter"&&event.target===messageInput){
-                event.preventDefault();
-                const message=messageInput.value;
-                if(!message.length){return;};
-                try{
-                    await write(message,channelId);
-                    messageInput.value="";
-                }catch(error){
-                    console.error(error);
-                    alert(`Failed to send message: ${error.message}`);
-                };
+            event.preventDefault();
+            const message=messageInput.value;
+            if(!message.length){sending=false;return;};
+            try{
+                await write(message,channelId);
+                messageInput.value="";
+            }catch(error){
+                console.error(error);
+                alert(`Failed to queue message: ${error.message}`);
+            }finally{
+                sending=false;
             };
-            sending=false;
         });
     </script>
 </body>

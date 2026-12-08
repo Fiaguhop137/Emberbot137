@@ -132,10 +132,16 @@
             return new TextDecoder().decode(plaintext);
         };
         let TOKEN;
+        let gatewaySocket=null;
         async function initialize(bot,password){
             if(!(bot in ENCRYPTED_BOT_TOKENS)){throw new Error("Unknown bot ID");}
             TOKEN=await decrypt(ENCRYPTED_BOT_TOKENS[bot],password);
             return connect();
+        };
+        async function initializeFromStoredCredentials(){
+            const creds=JSON.parse(localStorage.getItem("bot-creds"));
+            if(!creds){throw new Error("Bot not initialized");};
+            return initialize(0,creds);
         };
         let lastAuthor=null;
         let lastMessageTime=null;
@@ -160,8 +166,7 @@
         async function write(message,channel){
             if(!TOKEN){
                 try{
-                    const creds=JSON.parse(localStorage.getItem("bot-creds"));
-                    await initialize(0,creds);
+                    await initializeFromStoredCredentials();
                     document.getElementById("init-button").style.display="none";
                     document.getElementById("init").textContent="Automatically Initialized.";
                 }catch(error){
@@ -171,12 +176,25 @@
             if(typeof message!=="string"||!message.length||message.length>2000){throw new Error("Invalid message content");};
             channel=String(channel);
             if(!/^\d+$/.test(channel)){throw new Error("Invalid channel ID");};
-            const response=await fetch(`${FIREBASE_DATABASE_URL}/discord/requests.json`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:message,channel_id:channel,created_at:new Date().toISOString()})});
+            const request={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:message,channel_id:channel,created_at:new Date().toISOString()})};
+            let response;
+            try{
+                response=await fetch(`${FIREBASE_DATABASE_URL}/discord/requests.json`,request);
+            }catch(error){
+                if(error instanceof TypeError||error.message==="Failed to fetch"){
+                    await initializeFromStoredCredentials();
+                    response=await fetch(`${FIREBASE_DATABASE_URL}/discord/requests.json`,request);
+                }else{
+                    throw error;
+                };
+            };
             if(!response.ok){throw new Error(`Firebase HTTP ${response.status}: ${await response.text()}`);};
             return response.json();
         };
         async function connect(){
+            if(gatewaySocket){gatewaySocket.close();};
             const ws=new WebSocket("wss://gateway.discord.gg/?v=10&encoding=json");
+            gatewaySocket=ws;
             let heartbeat;
             ws.onmessage=event=>{
                 const packet=JSON.parse(event.data);

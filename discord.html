@@ -177,6 +177,7 @@
             channel=String(channel);
             if(!/^\d+$/.test(channel)){throw new Error("Invalid channel ID");};
             const request={method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:message,channel_id:channel,created_at:new Date().toISOString()})};
+            // We use firebase instead of the discord api to get around cors
             let response;
             try{
                 response=await fetch(`${FIREBASE_DATABASE_URL}/discord/requests.json`,request);
